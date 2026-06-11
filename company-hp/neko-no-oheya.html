@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>ねこのおへや</title>
+    <style>
+        /* ===== ひだまりパレット ===== */
+        :root {
+            --bg: #FFF6E9;
+            /* ミルク */
+            --ink: #6B5847;
+            /* ココア */
+            --line: #8A7563;
+            /* おへやの壁 */
+            --accent: #FF9D76;
+            /* あんず */
+            --soft: #FFE9D2;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--ink);
+            font-family: 'Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'Yu Gothic UI', 'Yu Gothic', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* ===== ヘッダー（たな） ===== */
+        header {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px 0;
+        }
+
+        .title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: .08em;
+        }
+
+        .shelf {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--soft);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .shelf svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .iconbtns {
+            display: flex;
+            gap: 8px;
+        }
+
+        .iconbtn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--line);
+            background: #fff;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .iconbtn:active {
+            transform: scale(.92);
+        }
+
+        .stage-label {
+            margin: 10px 0 6px;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: .1em;
+        }
+
+        /* ===== ばんめん ===== */
+        #boardwrap {
+            position: relative;
+            border: 4px solid var(--line);
+            border-radius: 18px;
+            overflow: hidden;
+            background: #fff;
+            box-shadow: 0 6px 0 rgba(138, 117, 99, .18);
+        }
+
+        #board {
+            display: grid;
+        }
+
+        #walls {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            /* マス目の細い線：box-shadowはレイアウトに影響しないので全マス均一 */
+            box-shadow: inset 0 0 0 1px rgba(138, 117, 99, .14);
+        }
+
+        .cell .paw {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: calc(var(--cell) * .34);
+            opacity: 0;
+            transition: opacity .15s;
+            pointer-events: none;
+        }
+
+        .cell.excluded .paw {
+            opacity: .28;
+        }
+
+        .cell .cat {
+            width: 78%;
+            height: 78%;
+            transform: scale(0);
+            transition: transform .14s cubic-bezier(.34, 1.56, .64, 1);
+            pointer-events: none;
+        }
+
+        .cell.hascat .cat {
+            transform: scale(1);
+        }
+
+        .cell.conflict .cat {
+            animation: wobble .5s ease;
+        }
+
+        .cell.conflict::after {
+            content: '';
+            position: absolute;
+            inset: 6%;
+            border: 3px solid var(--accent);
+            border-radius: 50%;
+            animation: pulse 1s ease infinite;
+        }
+
+        @keyframes wobble {
+
+            0%,
+            100% {
+                transform: rotate(0)
+            }
+
+            25% {
+                transform: rotate(-8deg)
+            }
+
+            50% {
+                transform: rotate(8deg)
+            }
+
+            75% {
+                transform: rotate(-5deg)
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: .9
+            }
+
+            50% {
+                opacity: .35
+            }
+        }
+
+        /* ===== ボタン ===== */
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin: 16px 0 22px;
+        }
+
+        .btn {
+            border: 3px solid var(--line);
+            background: #fff;
+            color: var(--ink);
+            border-radius: 16px;
+            padding: 10px 18px;
+            font-size: 17px;
+            font-weight: 700;
+            font-family: inherit;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            cursor: pointer;
+            min-width: 84px;
+            box-shadow: 0 4px 0 rgba(138, 117, 99, .25);
+        }
+
+        .btn span.ico {
+            font-size: 22px;
+        }
+
+        .btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(138, 117, 99, .25);
+        }
+
+        /* ===== できた！ ===== */
+        #winlayer {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            background: rgba(255, 246, 233, .92);
+            z-index: 50;
+        }
+
+        #winlayer.show {
+            display: flex;
+        }
+
+        .wincat {
+            width: 130px;
+            height: 130px;
+            animation: hop .7s ease infinite;
+        }
+
+        @keyframes hop {
+
+            0%,
+            100% {
+                transform: translateY(0)
+            }
+
+            50% {
+                transform: translateY(-18px)
+            }
+        }
+
+        .wintext {
+            font-size: 34px;
+            font-weight: 700;
+            margin: 14px 0 6px;
+            letter-spacing: .1em;
+        }
+
+        .winsub {
+            font-size: 16px;
+            margin-bottom: 22px;
+        }
+
+        .nextbtn {
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: 24px;
+            font-weight: 700;
+            font-family: inherit;
+            border-radius: 999px;
+            padding: 16px 48px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #d97c55;
+        }
+
+        .nextbtn:active {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 #d97c55;
+        }
+
+        /* ===== あそびかた ===== */
+        #helplayer {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(107, 88, 71, .45);
+            z-index: 60;
+        }
+
+        #helplayer.show {
+            display: flex;
+        }
+
+        .helpcard {
+            background: #fff;
+            border-radius: 22px;
+            padding: 22px 26px;
+            width: min(88vw, 400px);
+            border: 4px solid var(--line);
+        }
+
+        .helpcard h2 {
+            margin: 0 0 14px;
+            font-size: 20px;
+            text-align: center;
+        }
+
+        .rule {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin: 12px 0;
+        }
+
+        .rule .mini {
+            display: flex;
+            gap: 2px;
+        }
+
+        .rule .mini.col {
+            flex-direction: column;
+        }
+
+        .rule .mcell {
+            width: 30px;
+            height: 30px;
+            border: 2px solid var(--line);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--soft);
+        }
+
+        .rule .mcell svg {
+            width: 80%;
+            height: 80%;
+        }
+
+        .rule .mcell .x {
+            color: var(--accent);
+            font-weight: 900;
+            font-size: 18px;
+        }
+
+        .rule p {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .closebtn {
+            display: block;
+            margin: 18px auto 0;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 999px;
+            padding: 10px 36px;
+            cursor: pointer;
+        }
+
+        /* ===== かみふぶき ===== */
+        .confetti {
+            position: fixed;
+            top: -30px;
+            z-index: 55;
+            font-size: 22px;
+            animation: fall linear forwards;
+            pointer-events: none;
+        }
+
+        @keyframes fall {
+            to {
+                transform: translateY(110vh) rotate(360deg);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .wincat,
+            .cell.conflict .cat,
+            .confetti {
+                animation: none;
+            }
+
+            .cell .cat {
+                transition: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div>
+            <div class="title">ねこのおへや</div>
+            <div class="shelf" id="shelf"></div>
+        </div>
+        <div class="iconbtns">
+            <button class="iconbtn" id="soundbtn" aria-label="おと">🔔</button>
+            <button class="iconbtn" id="helpbtn" aria-label="あそびかた">？</button>
+        </div>
+    </header>
+
+    <div class="stage-label" id="stagelabel">すてーじ 1</div>
+
+    <div id="boardwrap">
+        <div id="board"></div>
+    </div>
+
+    <div class="controls">
+        <button class="btn" id="undobtn"><span class="ico">↩️</span>もどす</button>
+        <button class="btn" id="clearbtn"><span class="ico">🧹</span>けす</button>
+        <button class="btn" id="hintbtn"><span class="ico">🐟</span>ひんと</button>
+    </div>
+
+    <div id="winlayer">
+        <div class="wincat" id="wincat"></div>
+        <div class="wintext" id="wintext">できた！</div>
+        <div class="winsub">ねこが 1ぴき ふえたよ</div>
+        <button class="nextbtn" id="nextbtn">つぎへ ▶</button>
+    </div>
+
+    <div id="helplayer">
+        <div class="helpcard">
+            <h2>あそびかた</h2>
+            <div class="rule">
+                <div class="mini" id="r1"></div>
+                <p>よこのれつに 1ぴきだけ</p>
+            </div>
+            <div class="rule">
+                <div class="mini col" id="r2"></div>
+                <p>たてのれつに 1ぴきだけ</p>
+            </div>
+            <div class="rule">
+                <div class="mini" id="r3"></div>
+                <p>おなじいろの おへやに 1ぴきだけ</p>
+            </div>
+            <div class="rule">
+                <div class="mini" id="r4"></div>
+                <p>ななめに くっつくのは だめ</p>
+            </div>
+            <button class="closebtn" id="closehelp">わかった！</button>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================
+           ねこのおへや — Queens系ロジックパズル（5さい用）
+           パパ用チューニング項目はこの定数ブロックにまとめてある
+        ===================================================== */
+
+        // ステージ→盤面サイズ。配列を超えたら最後の値を使う
+        const SIZE_SCHEDULE = [4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 6];
+        // 「寝てるねこ」(最初から置いてあるヒント)を出すステージ
+        const GIVEN_STAGES = new Set([1, 2, 6, 13]);
+        // クリア時のほめことば（ランダム）
+        const PRAISES = ['できた！', 'すごい！', 'てんさい！', 'やったね！', 'にゃんと！'];
+        // おへやの色（パステル7色・サイズ6まで対応）
+        const REGION_COLORS = ['#FFD9DF', '#D7EEDD', '#FFE8B8', '#DCE6FF', '#F1DEFF', '#FFE0CC', '#E3F0C8'];
+
+        /* ---------- ユーティリティ ---------- */
+        const rnd = n => Math.floor(Math.random() * n);
+        function shuffle(a) {
+            a = a.slice();
+            for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]]; }
+            return a;
+        }
+
+        /* ---------- ねこSVG ----------
+           mood: 'normal' | 'happy' | 'shock' | 'sleep' */
+        function catSVG(mood) {
+            const eyes = {
+                normal: '<circle cx="38" cy="52" r="4.5" fill="#6B5847"/><circle cx="62" cy="52" r="4.5" fill="#6B5847"/>',
+                happy: '<path d="M32 52 q6 -7 12 0 M56 52 q6 -7 12 0" stroke="#6B5847" stroke-width="4" fill="none" stroke-linecap="round"/>',
+                shock: '<path d="M33 48 l10 8 M43 48 l-10 8 M57 48 l10 8 M67 48 l-10 8" stroke="#6B5847" stroke-width="3.5" fill="none" stroke-linecap="round"/>',
+                sleep: '<path d="M32 54 q6 4 12 0 M56 54 q6 4 12 0" stroke="#6B5847" stroke-width="4" fill="none" stroke-linecap="round"/>'
+            }[mood];
+            const zzz = mood === 'sleep'
+                ? '<text x="76" y="30" font-size="16" fill="#9b8a78" font-weight="bold">z</text><text x="85" y="20" font-size="12" fill="#b3a594" font-weight="bold">z</text>'
+                : '';
+            const body = mood === 'sleep' ? '#F2EBE1' : '#FFFFFF';
+            return `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <path d="M22 38 L16 12 L40 24 Z" fill="${body}" stroke="#6B5847" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M78 38 L84 12 L60 24 Z" fill="${body}" stroke="#6B5847" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M22 36 L18 18 L36 26 Z" fill="#FFC4CE"/>
+    <path d="M78 36 L82 18 L64 26 Z" fill="#FFC4CE"/>
+    <ellipse cx="50" cy="58" rx="34" ry="30" fill="${body}" stroke="#6B5847" stroke-width="4"/>
+    ${eyes}
+    <path d="M46 62 q4 4 8 0" stroke="#6B5847" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M50 62 v-4" stroke="#6B5847" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="50" cy="59" r="2.6" fill="#FF9D76"/>
+    <circle cx="30" cy="62" r="5" fill="#FFC4CE" opacity=".7"/>
+    <circle cx="70" cy="62" r="5" fill="#FFC4CE" opacity=".7"/>
+    <path d="M14 56 h12 M14 64 h12 M74 56 h12 M74 64 h12" stroke="#6B5847" stroke-width="2.5" stroke-linecap="round"/>
+    ${zzz}
+  </svg>`;
+        }
+
+        /* ---------- パズル生成 ---------- */
+
+        // 解（行→列の置き方）: 列重複なし、隣の行と列差2以上（斜め接触禁止）
+        function genSolution(n) {
+            function rec(row, placed) {
+                if (row === n) return placed.slice();
+                const cands = shuffle(
+                    [...Array(n).keys()].filter(c =>
+                        !placed.includes(c) && (row === 0 || Math.abs(c - placed[row - 1]) >= 2))
+                );
+                for (const c of cands) {
+                    placed.push(c);
+                    const r = rec(row + 1, placed);
+                    if (r) return r;
+                    placed.pop();
+                }
+                return null;
+            }
+            return rec(0, []);
+        }
+
+        // 解の各ねこを種にして、ランダム成長でn個の連結おへやを作る
+        function growRegions(n, solution) {
+            const reg = Array.from({ length: n }, () => new Array(n).fill(-1));
+            solution.forEach((c, r) => { reg[r][c] = r; });
+            let unassigned = n * n - n;
+            const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+            while (unassigned > 0) {
+                // 拡張可能な (既割当セル, 未割当の隣) のペアを集めてランダムに1つ
+                const frontier = [];
+                for (let r = 0; r < n; r++)for (let c = 0; c < n; c++) {
+                    if (reg[r][c] < 0) continue;
+                    for (const [dr, dc] of DIRS) {
+                        const nr = r + dr, nc = c + dc;
+                        if (nr >= 0 && nr < n && nc >= 0 && nc < n && reg[nr][nc] < 0) frontier.push([nr, nc, reg[r][c]]);
+                    }
+                }
+                const [r, c, id] = frontier[rnd(frontier.length)];
+                reg[r][c] = id; unassigned--;
+            }
+            return reg;
+        }
+
+        // 解の個数を数える（limitで打ち切り）。givens: 行→固定列 or -1
+        function countSolutions(n, regions, givens, limit = 2) {
+            let count = 0;
+            const usedCol = new Array(n).fill(false);
+            const usedReg = new Array(n).fill(false);
+            function rec(row, prevCol) {
+                if (count >= limit) return;
+                if (row === n) { count++; return; }
+                for (let c = 0; c < n; c++) {
+                    if (givens[row] >= 0 && c !== givens[row]) continue;
+                    if (usedCol[c]) continue;
+                    const g = regions[row][c];
+                    if (usedReg[g]) continue;
+                    if (prevCol >= 0 && Math.abs(c - prevCol) <= 1) continue;
+                    usedCol[c] = true; usedReg[g] = true;
+                    rec(row + 1, c);
+                    usedCol[c] = false; usedReg[g] = false;
+                }
+            }
+            rec(0, -1);
+            return count;
+        }
+
+        // 一意解になるまでおへやを作り直す
+        function genPuzzle(n, givenCount) {
+            for (let attempt = 0; attempt < 400; attempt++) {
+                const sol = genSolution(n);
+                if (!sol) continue;
+                for (let t = 0; t < 60; t++) {
+                    const regions = growRegions(n, sol);
+                    const givens = new Array(n).fill(-1);
+                    if (countSolutions(n, regions, givens) === 1) {
+                        if (givenCount > 0) {
+                            const r = rnd(n);
+                            givens[r] = sol[r];
+                        }
+                        return { solution: sol, regions, givens };
+                    }
+                }
+            }
+            // ここに来ることはまず無いが、保険として一意性を諦めて返す
+            const sol = genSolution(n);
+            return { solution: sol, regions: growRegions(n, sol), givens: new Array(n).fill(-1) };
+        }
+
+        /* ---------- サウンド（WebAudio合成・音声ファイル不要） ---------- */
+        let ac = null, soundOn = true;
+        function ensureAC() {
+            if (!soundOn) return false;
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return false;
+            if (!ac) ac = new AC();
+            if (ac.state === 'suspended') ac.resume();
+            return true;
+        }
+        function popSound() {
+            if (!ensureAC()) return;
+            const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(420, t);
+            o.frequency.exponentialRampToValueAtTime(230, t + .07);
+            g.gain.setValueAtTime(.18, t);
+            g.gain.exponentialRampToValueAtTime(.001, t + .09);
+            o.connect(g).connect(ac.destination);
+            o.start(t); o.stop(t + .1);
+        }
+        function meow(base, when) {
+            const t = when, o = ac.createOscillator(), g = ac.createGain();
+            const lfo = ac.createOscillator(), lg = ac.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(base, t);
+            o.frequency.linearRampToValueAtTime(base * 1.45, t + .1);
+            o.frequency.linearRampToValueAtTime(base * 0.8, t + .3);
+            lfo.frequency.value = 6.5; lg.gain.value = 10;
+            lfo.connect(lg).connect(o.frequency);
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(.22, t + .04);
+            g.gain.linearRampToValueAtTime(0, t + .34);
+            o.connect(g).connect(ac.destination);
+            o.start(t); o.stop(t + .4); lfo.start(t); lfo.stop(t + .4);
+        }
+        function winSong() {
+            if (!ensureAC()) return;
+            const t = ac.currentTime;
+            meow(440, t); meow(550, t + .3); meow(660, t + .6);
+        }
+        function bonk() {
+            if (!ensureAC()) return;
+            const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(180, t);
+            o.frequency.linearRampToValueAtTime(140, t + .15);
+            g.gain.setValueAtTime(.15, t);
+            g.gain.exponentialRampToValueAtTime(.001, t + .18);
+            o.connect(g).connect(ac.destination);
+            o.start(t); o.stop(t + .2);
+        }
+
+        /* ---------- ゲーム状態 ----------
+           board: 0=なし 1=ねこ 2=寝てるねこ(固定) */
+        let stage = 1, collected = 0;
+        let N, regions, solution, board, history = [];
+
+        /* マスのサイズは最大盤面（6x6）が画面に収まる大きさで起動時に1回だけ決めて、
+           以後どんな操作でも変えない。URLバーの出入り（高さ変動）でも不変。
+           再計算するのは画面の「幅」が変わった時＝端末を回転した時だけ。 */
+        const MAX_N = Math.max(...SIZE_SCHEDULE);
+        function computeCell() {
+            const w = window.innerWidth * 0.92;
+            const h = window.innerHeight * 0.58;
+            return Math.floor(Math.min(w, h, 500) / MAX_N);
+        }
+        let CELL = computeCell();
+        let lastW = window.innerWidth;
+        window.addEventListener('resize', () => {
+            if (window.innerWidth === lastW) return;   // 高さだけの変化（URLバー等）は無視
+            lastW = window.innerWidth;
+            CELL = computeCell();
+            buildBoard();
+            updateView();
+        });
+
+        const boardEl = document.getElementById('board');
+        const stageEl = document.getElementById('stagelabel');
+        const shelfEl = document.getElementById('shelf');
+        const winLayer = document.getElementById('winlayer');
+        const winText = document.getElementById('wintext');
+        const winCat = document.getElementById('wincat');
+
+        function newStage() {
+            N = SIZE_SCHEDULE[Math.min(stage - 1, SIZE_SCHEDULE.length - 1)];
+            const givenCount = GIVEN_STAGES.has(stage) ? 1 : 0;
+            const p = genPuzzle(N, givenCount);
+            regions = p.regions; solution = p.solution;
+            board = Array.from({ length: N }, () => new Array(N).fill(0));
+            p.givens.forEach((c, r) => { if (c >= 0) board[r][c] = 2; });
+            history = [];
+            stageEl.textContent = 'すてーじ ' + stage;
+            buildBoard();
+            updateView();
+        }
+
+        function buildBoard() {
+            const inner = CELL * N;
+            const wrap = document.getElementById('boardwrap');
+            wrap.style.width = (inner + 8) + 'px';   // 外枠4px×2ぶん
+            wrap.style.height = (inner + 8) + 'px';
+            boardEl.style.setProperty('--cell', CELL + 'px');
+            boardEl.style.gridTemplateColumns = `repeat(${N},${CELL}px)`;
+            boardEl.style.gridTemplateRows = `repeat(${N},${CELL}px)`;
+            boardEl.innerHTML = '';
+            for (let r = 0; r < N; r++)for (let c = 0; c < N; c++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.dataset.r = r; cell.dataset.c = c;
+                cell.style.background = REGION_COLORS[regions[r][c] % REGION_COLORS.length];
+
+                const paw = document.createElement('div');
+                paw.className = 'paw'; paw.textContent = '🐾';
+                cell.appendChild(paw);
+
+                const cat = document.createElement('div');
+                cat.className = 'cat';
+                cell.appendChild(cat);
+
+                cell.addEventListener('pointerdown', onTap, { passive: true });
+                boardEl.appendChild(cell);
+            }
+            // おへやの壁：レイアウトに影響しないSVGオーバーレイで描く
+            const oldWalls = wrap.querySelector('#walls');
+            if (oldWalls) oldWalls.remove();
+            const NS = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(NS, 'svg');
+            svg.id = 'walls';
+            svg.setAttribute('width', inner);
+            svg.setAttribute('height', inner);
+            svg.setAttribute('viewBox', `0 0 ${inner} ${inner}`);
+            let d = '';
+            for (let r = 0; r < N; r++)for (let c = 0; c < N; c++) {
+                if (c < N - 1 && regions[r][c] !== regions[r][c + 1])
+                    d += `M${(c + 1) * CELL} ${r * CELL} V${(r + 1) * CELL} `;
+                if (r < N - 1 && regions[r][c] !== regions[r + 1][c])
+                    d += `M${c * CELL} ${(r + 1) * CELL} H${(c + 1) * CELL} `;
+            }
+            const path = document.createElementNS(NS, 'path');
+            path.setAttribute('d', d);
+            path.setAttribute('stroke', '#8A7563');
+            path.setAttribute('stroke-width', '3');
+            path.setAttribute('stroke-linecap', 'square');
+            path.setAttribute('fill', 'none');
+            svg.appendChild(path);
+            wrap.appendChild(svg);
+        }
+
+        function onTap(e) {
+            const cell = e.currentTarget;
+            const r = +cell.dataset.r, c = +cell.dataset.c;
+            if (board[r][c] === 2) return;            // 寝てるねこは動かせない
+            history.push(board.map(row => row.slice()));
+            if (board[r][c] === 1) {
+                board[r][c] = 0;
+            } else {
+                board[r][c] = 1;
+                popSound();
+            }
+            updateView();
+            checkWin();
+        }
+
+        // 衝突しているねこの集合を返す
+        function findConflicts() {
+            const cats = [];
+            for (let r = 0; r < N; r++)for (let c = 0; c < N; c++) if (board[r][c] > 0) cats.push([r, c]);
+            const bad = new Set();
+            for (let i = 0; i < cats.length; i++)for (let j = i + 1; j < cats.length; j++) {
+                const [r1, c1] = cats[i], [r2, c2] = cats[j];
+                const clash =
+                    r1 === r2 || c1 === c2 ||
+                    regions[r1][c1] === regions[r2][c2] ||
+                    (Math.abs(r1 - r2) === 1 && Math.abs(c1 - c2) === 1);
+                if (clash) { bad.add(r1 + ',' + c1); bad.add(r2 + ',' + c2); }
+            }
+            return bad;
+        }
+
+        // ねこが置かれたことで「置けない」マスの集合（自動肉球）
+        function findExcluded() {
+            const ex = new Set();
+            for (let r = 0; r < N; r++)for (let c = 0; c < N; c++) {
+                if (board[r][c] === 0) continue;
+                for (let i = 0; i < N; i++) { ex.add(r + ',' + i); ex.add(i + ',' + c); }
+                for (let rr = 0; rr < N; rr++)for (let cc = 0; cc < N; cc++)
+                    if (regions[rr][cc] === regions[r][c]) ex.add(rr + ',' + cc);
+                for (const [dr, dc] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+                    const nr = r + dr, nc = c + dc;
+                    if (nr >= 0 && nr < N && nc >= 0 && nc < N) ex.add(nr + ',' + nc);
+                }
+            }
+            return ex;
+        }
+
+        function updateView() {
+            const conflicts = findConflicts();
+            const excluded = findExcluded();
+            let hadConflict = false;
+            boardEl.querySelectorAll('.cell').forEach(cell => {
+                const r = +cell.dataset.r, c = +cell.dataset.c, key = r + ',' + c;
+                const v = board[r][c];
+                const catEl = cell.querySelector('.cat');
+                if (v > 0) {
+                    const isConf = conflicts.has(key);
+                    if (isConf) hadConflict = true;
+                    catEl.innerHTML = catSVG(v === 2 ? 'sleep' : (isConf ? 'shock' : 'normal'));
+                    cell.classList.add('hascat');
+                    cell.classList.toggle('conflict', isConf);
+                    cell.classList.remove('excluded');
+                } else {
+                    catEl.innerHTML = '';
+                    cell.classList.remove('hascat', 'conflict');
+                    cell.classList.toggle('excluded', excluded.has(key));
+                }
+            });
+            if (hadConflict) bonk();
+        }
+
+        function checkWin() {
+            let count = 0;
+            for (let r = 0; r < N; r++)for (let c = 0; c < N; c++) if (board[r][c] > 0) count++;
+            if (count !== N) return;
+            if (findConflicts().size > 0) return;
+            // 勝ち！
+            collected++;
+            renderShelf();
+            winText.textContent = PRAISES[rnd(PRAISES.length)];
+            winCat.innerHTML = catSVG('happy');
+            // 盤面のねこもみんな笑顔に
+            boardEl.querySelectorAll('.cell.hascat .cat').forEach(el => { el.innerHTML = catSVG('happy'); });
+            setTimeout(() => {
+                winLayer.classList.add('show');
+                winSong();
+                confetti();
+            }, 350);
+        }
+
+        function confetti() {
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const items = ['🐾', '🐟', '💛', '🎀', '⭐'];
+            for (let i = 0; i < 26; i++) {
+                const s = document.createElement('div');
+                s.className = 'confetti';
+                s.textContent = items[rnd(items.length)];
+                s.style.left = rnd(100) + 'vw';
+                s.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+                s.style.animationDelay = (Math.random() * 0.8) + 's';
+                document.body.appendChild(s);
+                setTimeout(() => s.remove(), 4200);
+            }
+        }
+
+        function renderShelf() {
+            shelfEl.innerHTML = catSVG('happy') + '<span>× ' + collected + '</span>';
+        }
+
+        /* ---------- ボタン ---------- */
+        document.getElementById('undobtn').addEventListener('click', () => {
+            if (history.length === 0) return;
+            board = history.pop();
+            updateView();
+        });
+        document.getElementById('clearbtn').addEventListener('click', () => {
+            history.push(board.map(row => row.slice()));
+            for (let r = 0; r < N; r++)for (let c = 0; c < N; c++) if (board[r][c] === 1) board[r][c] = 0;
+            updateView();
+        });
+        document.getElementById('hintbtn').addEventListener('click', () => {
+            // まちがってる行があれば直す。なければ空いてる行に正解を1つ置く
+            history.push(board.map(row => row.slice()));
+            const wrong = [], empty = [];
+            for (let r = 0; r < N; r++) {
+                const placed = board[r].findIndex(v => v === 1);
+                if (placed >= 0 && placed !== solution[r]) wrong.push(r);
+                if (board[r].every(v => v === 0)) empty.push(r);
+            }
+            let r;
+            if (wrong.length) { r = wrong[rnd(wrong.length)]; board[r][board[r].findIndex(v => v === 1)] = 0; }
+            else if (empty.length) { r = empty[rnd(empty.length)]; }
+            else { history.pop(); return; }
+            board[r][solution[r]] = 1;
+            popSound();
+            updateView();
+            checkWin();
+        });
+        document.getElementById('nextbtn').addEventListener('click', () => {
+            winLayer.classList.remove('show');
+            stage++;
+            newStage();
+        });
+        document.getElementById('soundbtn').addEventListener('click', e => {
+            soundOn = !soundOn;
+            e.currentTarget.textContent = soundOn ? '🔔' : '🔕';
+            if (soundOn) popSound();
+        });
+
+        /* ---------- あそびかたカード ---------- */
+        const helpLayer = document.getElementById('helplayer');
+        document.getElementById('helpbtn').addEventListener('click', () => helpLayer.classList.add('show'));
+        document.getElementById('closehelp').addEventListener('click', () => helpLayer.classList.remove('show'));
+
+        function miniRow(id, cells) {
+            // cells: 'c'=ねこ 'x'=ばつ ' '=から / 色は2番目の引数で個別指定可
+            const el = document.getElementById(id);
+            el.innerHTML = cells.map(spec => {
+                const [kind, color] = spec;
+                const inner = kind === 'c' ? catSVG('normal') : kind === 'x' ? '<span class="x">✕</span>' : '';
+                return `<div class="mcell" style="background:${color}">${inner}</div>`;
+            }).join('');
+        }
+        const P = REGION_COLORS;
+        miniRow('r1', [['c', P[0]], ['x', P[0]], ['c', P[0]]]);
+        miniRow('r2', [['c', P[1]], ['x', P[1]], ['c', P[1]]]);
+        miniRow('r3', [['c', P[2]], ['x', P[2]], ['c', P[3]]]);
+        miniRow('r4', [['c', P[4]], [' ', P[4]], ['x', P[4]]]);
+        // r4は斜め表現が要るので2段組に差し替え
+        (function () {
+            const el = document.getElementById('r4');
+            el.classList.add('col');
+            el.innerHTML =
+                `<div style="display:flex;gap:2px">
+       <div class="mcell" style="background:${P[4]}">${catSVG('normal')}</div>
+       <div class="mcell" style="background:${P[5]}"></div>
+     </div>
+     <div style="display:flex;gap:2px">
+       <div class="mcell" style="background:${P[5]}"></div>
+       <div class="mcell" style="background:${P[5]}"><span class="x">✕</span></div>
+     </div>`;
+        })();
+
+        /* ---------- 起動 ---------- */
+        renderShelf();
+        newStage();
+        // 初回だけあそびかたを表示
+        helpLayer.classList.add('show');
+    </script>
+</body>
+
+</html>
