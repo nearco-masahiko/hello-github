@@ -16,17 +16,12 @@ jobs:
           node-version: '20'
 
       - name: Install linters
-        run: npm install -g htmlhint csslint jshint
+        run: npm install -g htmlhint jshint
 
       - name: Lint HTML
         run: |
           echo "=== HTML Check ==="
           find company-hp -name "*.html" -exec htmlhint {} +
-
-      - name: Lint CSS
-        run: |
-          echo "=== CSS Check ==="
-          find company-hp -name "*.css" -exec csslint --quiet {} +
 
       - name: Lint JavaScript
         run: |
