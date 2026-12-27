@@ -5,35 +5,32 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>いろそろえ</title>
 <style>
-:root{--bg:#d9e6ea;--ink:#1c2f3a;--sub:#4a626e;--glass:#f6fbfc;--edge:#7f9ba8;--shelf:#9a6a43;--accent:#1c2f3a}
+:root{--bg:#d9e6ea;--ink:#1c2f3a;--sub:#4a626e;--soft:#c5d6dc;--line:#afc3cb;--glass:#f6fbfc;--edge:#7f9ba8;--shelf:#9a6a43}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:3px solid #d2402a;outline-offset:3px}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #d2402a;outline-offset:3px}
 [hidden]{display:none!important}
-#app{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:10px;max-width:900px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
-h1{font-size:22px;letter-spacing:.06em}
-#mute{min-height:44px;padding:0 12px;font-size:14px;color:var(--sub);text-decoration:underline;text-underline-offset:4px}
-#stages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;max-width:420px;width:100%;margin:0 auto}
-#stages button{height:44px;border-radius:10px;background:#c5d6dc;font-size:17px;font-weight:700;color:var(--ink);position:relative}
-#stages button[aria-current=true]{background:var(--ink);color:#fff}
-#stages button:disabled{background:transparent;box-shadow:inset 0 0 0 1.5px #afc3cb;color:#607783;cursor:default}
-#stages button.clear::after{content:"済";font-size:11px;margin-left:5px;font-weight:400}
-#info{text-align:center;font-size:15px;line-height:1.5;min-height:46px;display:flex;flex-direction:column;justify-content:center;font-variant-numeric:tabular-nums}
-#msg{color:var(--sub);font-size:14px}
-#msg.stuck{color:#a32915;font-weight:700}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:10px;max-width:900px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
+header,#bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:18px;letter-spacing:.06em}
+.link{min-height:44px;padding:0 8px;font-size:14px;color:var(--sub);text-decoration:underline;text-underline-offset:4px}
+#stage{font-size:24px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#count{font-size:14px;color:var(--sub);min-height:1.5em;font-variant-numeric:tabular-nums}
+#open{flex:none;min-height:44px;padding:0 16px;border-radius:12px;background:var(--soft);font-size:15px;font-weight:700}
+#msg{text-align:center;color:var(--sub);font-size:14px;line-height:1.5;min-height:1.5em}
 #board{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
 .row{display:flex;justify-content:center;border-bottom:7px solid var(--shelf);border-radius:0 0 3px 3px;padding:var(--lift) calc(var(--gap)*.6) 0;gap:var(--gap)}
 .slot{position:relative;width:var(--w);height:var(--h);flex:none;padding:0;border-radius:6px}
 .slot::after{content:"";position:absolute;z-index:6;inset:calc(var(--lift)*-.8) calc(var(--gap)*-.5) 0}
-.bottle{position:absolute;inset:0;pointer-events:none;transition:transform .16s ease-out;border-radius:6px 6px calc(var(--w)*.36) calc(var(--w)*.36)}
+.bottle{position:absolute;inset:0;pointer-events:none;transition:transform .16s ease-out}
 .bottle.sel{transform:translateY(calc(var(--lift)*-.55))}
 .bottle.pour{z-index:5;transition:transform .2s ease-in-out}
 .glass{position:absolute;inset:0;border:2.5px solid var(--edge);border-top:0;border-radius:4px 4px calc(var(--w)*.36) calc(var(--w)*.36);background:var(--glass);overflow:hidden;display:flex;flex-direction:column-reverse}
 .bottle::before{content:"";position:absolute;z-index:2;left:-4px;right:-4px;top:-2px;height:7px;border-radius:4px;background:var(--glass);border:2.5px solid var(--edge)}
-.bottle.sel::before{border-color:var(--ink)}.bottle.sel .glass{border-color:var(--ink)}
+.bottle.sel::before,.bottle.sel .glass{border-color:var(--ink)}
 .seg{height:23%;flex:none;transition:height .2s linear}
 .cork{position:absolute;z-index:3;left:12%;right:12%;top:calc(var(--w)*-.2);height:calc(var(--w)*.3);border-radius:5px 5px 2px 2px;background:#b98452;animation:drop .22s ease-in}
 @keyframes drop{from{transform:translateY(-22px);opacity:0}}
@@ -41,120 +38,175 @@ h1{font-size:22px;letter-spacing:.06em}
 @keyframes no{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 footer{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px;width:100%;margin:0 auto}
 footer button,.main{min-height:52px;border-radius:14px;font-size:17px;font-weight:700}
-#undo{background:#c5d6dc}#undo:disabled{color:#607783;background:transparent;box-shadow:inset 0 0 0 1.5px #afc3cb;cursor:default}
-#restart,.main{background:var(--accent);color:#fff}
-@media(hover:hover){#restart:hover,.main:hover{background:#30495a}#undo:not(:disabled):hover,#stages button:not(:disabled):not([aria-current=true]):hover{background:#b3c8d0}}
-#win{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(28,47,58,.35)}
-#card{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:420px;text-align:center;animation:up .25s ease-out}
+#undo{background:var(--soft)}
+button:disabled{color:#607783!important;background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--line);cursor:default}
+#restart,.main{background:var(--ink);color:#fff}
+@media(hover:hover){#restart:hover,.main:hover{background:#30495a}#undo:hover,#open:hover,#grid button:hover,.page:hover{background:#b3c8d0}}
+dialog{border:0;padding:24px;margin:auto auto 16px;width:calc(100% - 32px);max-width:420px;max-height:calc(100% - 32px);overflow:auto;border-radius:20px;background:#fff;color:var(--ink);text-align:center}
+dialog[open]{animation:up .25s ease-out}
+dialog::backdrop{background:rgba(28,47,58,.35)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
-#card h2{font-size:26px;margin-bottom:6px}#card p{color:var(--sub);line-height:1.6;margin-bottom:16px}
-#card .main{width:100%}#again{min-height:44px;margin-top:8px;padding:0 16px;color:var(--sub);text-decoration:underline;text-underline-offset:4px}
-@media(max-height:560px){#app{gap:4px;padding-top:6px;padding-bottom:8px}#stages button{height:36px}footer button{min-height:40px}#info{min-height:24px;flex-direction:row;gap:16px;align-items:center}h1{font-size:18px}#mute{min-height:32px}}
+dialog h2{font-size:24px;margin-bottom:6px}
+dialog p{text-wrap:balance;color:var(--sub);line-height:1.6;margin-bottom:16px}
+dialog .main{width:100%}
+.pair{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 12px;margin-top:8px}
+#pager{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px;font-size:15px;font-variant-numeric:tabular-nums}
+.page{min-height:44px;min-width:64px;border-radius:12px;background:var(--soft);font-size:15px}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+#grid button{min-height:44px;padding:0 2px;border-radius:10px;background:var(--soft);font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#jump{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;font-size:15px}
+#num{width:8em;min-height:44px;padding:0 10px;border:1.5px solid var(--edge);border-radius:10px;background:#fff;font-size:16px;-webkit-user-select:text;user-select:text}
+#jump button{min-height:44px;padding:0 16px;border-radius:10px;background:var(--soft);font-weight:700}
+@media(max-width:360px){#stage{font-size:20px}#open{padding:0 10px;font-size:14px}}
+@media(max-height:560px){#app{gap:4px;padding-top:6px;padding-bottom:8px}header{display:none}#bar{min-height:40px}#stage{font-size:18px}#bar>div{display:flex;align-items:baseline;gap:14px}#open{min-height:38px}footer button{min-height:40px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
-<header><h1>いろそろえ</h1><button id="mute" aria-pressed="false">音を消す</button></header>
-<nav id="stages" aria-label="ステージ"></nav>
-<div id="info"><div><span id="count"></span></div><div id="msg" role="status"></div></div>
+<header><h1>いろそろえ</h1><button id="mute" class="link">音を消す</button></header>
+<div id="bar"><div><div id="stage"></div><div id="count"></div></div><button id="open">ステージを選ぶ</button></div>
+<div id="msg" role="status"></div>
 <main id="board"></main>
 <footer><button id="undo">1手戻す</button><button id="restart">やり直し</button></footer>
-<section id="win" role="dialog" aria-modal="true" aria-labelledby="wt" hidden><div id="card"><h2 id="wt"></h2><p id="wp"></p><button id="next" class="main"></button><button id="again">このステージをもう一度</button></div></section>
 </div>
+<dialog id="result" aria-labelledby="rt"><h2 id="rt"></h2><p id="rp"></p><button id="go" class="main"></button><div class="pair"><button id="again" class="link">もう一度遊ぶ</button><button id="other" class="link">ステージを選ぶ</button></div></dialog>
+<dialog id="select" aria-labelledby="st"><h2 id="st">ステージを選ぶ</h2><p id="sp"></p><button id="cont" class="main"></button>
+<div id="past"><div id="pager"><button id="prev" class="page">前へ</button><span id="range"></span><button id="nextp" class="page">次へ</button></div><div id="grid"></div>
+<form id="jump"><label for="num">番号</label><input id="num" inputmode="numeric" autocomplete="off"><button>遊ぶ</button></form></div>
+<button id="close" class="link">閉じる</button></dialog>
 <script>
 'use strict';
-// ---- 調整用の設定 ----
-const config={capacity:4,pourMs:200,volume:.12};
-const COLORS={a:['朱','#dc4128'],b:['藍','#24479b'],c:['黄','#f6c324'],d:['緑','#23804b'],e:['桃','#f7a3bf'],f:['紫','#7a45ad'],g:['空','#62c4ea'],h:['茶','#84502f'],i:['墨','#2b2f38']};
-// 各文字列は瓶の中身(左が底)。solution は検証用の手順(16進の瓶番号)
-const LEVELS=[
-{b:['cabc','cabb','bcaa','',''],s:'23 02 24 12 13 41 02 03 10'},
-{b:['bbdc','aada','dcbc','acbd','',''],s:'24 04 30 23 24 02 30 34 13 12 31'},
-{b:['edae','ebbd','dbbc','deac','acac','',''],s:'45 35 43 45 34 25 26 12 16 31 32 01 04 02 10'},
-{b:['egef','afac','cbdb','ceda','bgfe','cgdg','bfad','',''],s:'67 58 57 58 15 16 01 40 41 48 24 27 42 14 61 64 31 37 26 52 03 08 30 32'},
-{b:['facb','bccg','gdgd','ieha','giei','hafd','dehc','biff','baeh','',''],s:'69 86 6a 86 38 3a 63 56 26 12 19 01 09 80 81 38 43 48 43 24 26 42 04 70 73 71 50 54 a5'}];
-// ---- ルール(画面と独立) ----
-const CAP=config.capacity,top1=b=>b[b.length-1];
+// == logic ==
+// ---- 注ぐルール(画面とは独立)。瓶は文字列で、左が底 ----
+const CAP=4;
+const top1=b=>b[b.length-1];
 const runOf=b=>{let n=0;while(n<b.length&&b[b.length-1-n]===top1(b))n++;return n};
 const isDone=b=>b.length===CAP&&runOf(b)===CAP;
 const isWin=s=>s.every(b=>!b.length||isDone(b));
-const canPour=(s,i,j)=>i!==j&&!!s[i]&&s[j]!==undefined&&s[i].length>0&&!isDone(s[i])&&s[j].length<CAP&&(!s[j].length||top1(s[i])===top1(s[j]));
+const canPour=(s,i,j)=>i!==j&&!!s[i]&&s[j]!==undefined&&!isDone(s[i])&&s[j].length<CAP&&(!s[j].length||top1(s[i])===top1(s[j]));
 const pourAmount=(s,i,j)=>Math.min(runOf(s[i]),CAP-s[j].length);
 const pour=(s,i,j)=>{const n=pourAmount(s,i,j),t=s.slice();t[j]+=s[i].slice(-n);t[i]=s[i].slice(0,-n);return t};
-const isStuck=s=>!isWin(s)&&!s.some((a,i)=>s.some((b,j)=>canPour(s,i,j)&&(b.length||runOf(a)!==a.length)));
-const parse=t=>t.split(' ').map(m=>[parseInt(m[0],16),parseInt(m[1],16)]);
+const isStuck=s=>!isWin(s)&&!s.some((a,i)=>s.some((b,j)=>canPour(s,i,j)));
+
+// ---- ステージの自動生成 ----
+// 同じ番号なら、いつどの端末でも同じ配置になる。公開後にこの区画の数値や手順を変えると、
+// 既存の番号の中身が変わるので注意。時間や小数の丸めに左右される処理は入れない。
+const GEN={salt:20261234,tries:300,nodes:20000};
+const HUES='abcdefghij';
+// RAMP[i] は、最短手数が i+3 手になる最初のステージ番号。最後の値より先は同じ難しさが続く
+const RAMP=[1,2,5,8,12,18,24,31,39,47,56,66,76,87,99,111,124,138,152,167,182,198,215,232,249,267,285,300,320];
+const COLORS_FOR=[[4,2],[8,3],[11,4],[15,5],[18,6],[21,7],[25,8],[28,9],[Infinity,10]];
+// 候補が全滅したときの備え。解けることを確認済みの配置
+const SPARE=[{b:['cabc','cabb','bcaa','',''],par:9},{b:['bbdc','aada','dcbc','acbd','',''],par:11},{b:['edae','ebbd','dbbc','deac','acac','',''],par:15},{b:['egef','afac','cbdb','ceda','bgfe','cgdg','bfad','',''],par:24},{b:['facb','bccg','gdgd','ieha','giei','hafd','dehc','biff','baeh','',''],par:29}];
+function plan(n){let i=RAMP.length-1;while(RAMP[i]>n)i--;const moves=i+3;return {moves,colors:COLORS_FOR.find(r=>moves<=r[0])[1]}}
+function random(n,k){const mix=(h,v)=>{h=Math.imul(h^v,0x9E3779B1);return h^h>>>15};
+ let a=mix(mix(mix(GEN.salt,n%4294967296|0),Math.floor(n/4294967296)),k);
+ return m=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return Math.floor(((t^t>>>14)>>>0)/4294967296*m)}}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=r(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function deal(n,k,colors){const r=random(n,k),hues=shuffle([...HUES],r).slice(0,colors),a=shuffle(hues.flatMap(h=>Array(CAP).fill(h)),r),b=[];
+ for(let i=0;i<colors;i++)b.push(a.slice(i*CAP,i*CAP+CAP).join(''));b.push('','');return b}
+// 残り手数の下限: 色の境目の数 + 同じ色が底にある瓶の重複
+function lower(s){let n=0,seen='';for(const b of s){for(let i=1;i<b.length;i++)if(b[i]!==b[i-1])n++;if(b){if(seen.includes(b[0]))n++;else seen+=b[0]}}return n}
+// A*探索で最短手順を求める。調べる局面数が上限を超えたら null(打ち切り)
+function* solve(start){const q=[],seen=new Set();let f=lower(start),count=0;const push=x=>{const v=x.g+lower(x.s);(q[v]=q[v]||[]).push(x)};push({s:start,g:0});
+ for(;f<q.length;){const x=q[f]&&q[f].pop();if(!x){f++;continue}
+  const key=x.s.slice().sort().join();if(seen.has(key))continue;seen.add(key);
+  if(isWin(x.s)){const path=[];for(let y=x;y.m;y=y.p)path.unshift(y.m);return path}
+  if(++count>GEN.nodes)return null;if(count%50===0)yield;
+  x.s.forEach((a,i)=>{if(!a||isDone(a))return;const whole=runOf(a)===a.length;let empty=false;x.s.forEach((b,j)=>{if(!canPour(x.s,i,j))return;if(!b){if(empty||whole)return;empty=true}push({s:pour(x.s,i,j),g:x.g+1,m:[i,j],p:x})})})}
+ return null}
+// 候補を順に解き、狙った手数ちょうどのものを採用する。なければ最も近いもの。解けた配置しか返さない
+function* generate(n){const {moves,colors}=plan(n);let best=null;
+ for(let k=0;k<GEN.tries;k++){const b=deal(n,k,colors);if(b.some(isDone))continue;const path=yield* solve(b);if(!path)continue;
+  const gap=Math.abs(path.length-moves);if(!best||gap<best.gap)best={b,par:path.length,path,gap};if(!gap)break}
+ return best||SPARE.filter(x=>x.b.length-2<=Math.max(3,colors)).pop()}
+// == /logic ==
+
 // ---- 状態 ----
+const COLORS={a:['朱','#dc4128'],b:['藍','#24479b'],c:['黄','#f6c324'],d:['緑','#23804b'],e:['桃','#f7a3bf'],f:['紫','#7a45ad'],g:['空','#62c4ea'],h:['茶','#84502f'],i:['墨','#2b2f38'],j:['灰','#9ba8ae']};
+const KEY='irosoroe-v2',PAGE=25,POUR_MS=200,VOLUME=.12;
 const $=id=>document.getElementById(id);
-let level=0,state=[],history=[],sel=-1,won=false,paused=false,save={cleared:0,best:[],muted:false},anim=null,hostAudio=true,dirty=false;
-const sdk=()=>window.OpenDesignGameSDK,KEY='irosoroe-save';
-async function load(){let d=null;try{const st=sdk()?.storage;d=st?.getJson?await st.getJson(KEY,null):JSON.parse(localStorage.getItem(KEY))}catch(e){}
- if(!d||typeof d!=='object')return;
- save.cleared=Math.max(save.cleared,Math.min(LEVELS.length,Number(d.cleared)||0));
- LEVELS.forEach((_,i)=>{const b=Number(d.best?.[i])||0;if(b)save.best[i]=Math.min(b,save.best[i]||b)});
- if(!dirty)save.muted=!!d.muted;
- if(!history.length&&sel<0&&!won&&level===0)start(Math.min(save.cleared,LEVELS.length-1));else hud()}
-async function store(){dirty=true;try{const st=sdk()?.storage;if(st?.setJson)await st.setJson(KEY,save);else localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+let stage=1,layout=null,state=[],history=[],sel=-1,phase='load',anim=null,ticket=0,page=0;
+const save={cleared:0,best:{},muted:false};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&typeof d==='object'){if(Number.isSafeInteger(d.cleared)&&d.cleared>0)save.cleared=d.cleared;if(d.best&&typeof d.best==='object')save.best=d.best;save.muted=!!d.muted}}catch(e){}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+
+// ---- 生成の実行(画面を止めないよう細切れに進める) ----
+const cache=new Map(),jobs=new Map();
+function make(n,urgent){if(cache.has(n))return Promise.resolve(cache.get(n));let job=jobs.get(n);
+ if(!job){job={urgent};jobs.set(n,job);job.done=(async()=>{const g=generate(n);let r,t=performance.now();while(!(r=g.next()).done)if(performance.now()-t>(job.urgent?30:6)){await new Promise(f=>setTimeout(f,0));t=performance.now()}
+  jobs.delete(n);cache.set(n,r.value);if(cache.size>30)cache.delete(cache.keys().next().value);return r.value})()}
+ job.urgent=job.urgent||urgent;return job.done}
+
 // ---- 音 ----
 let ac=null;
-function tone(f,t,d,type='sine'){if(save.muted||!hostAudio||paused)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*1.35,n+d);g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(config.volume,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d+.02)}catch(e){}}
-const sfx={pick:()=>tone(520,0,.07),pour:n=>{for(let i=0;i<n+1;i++)tone(300+i*70,i*.07,.09)},no:()=>tone(150,0,.1,'triangle'),done:()=>{tone(660,0,.12);tone(880,.09,.16)},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.1,.22))};
+function tone(f,t,d,type='sine'){if(save.muted)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*1.35,n+d);g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(VOLUME,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d+.02)}catch(e){}}
+const sfx={pick:()=>tone(520,0,.07),pour:n=>{for(let i=0;i<=n;i++)tone(300+i*70,i*.07,.09)},no:()=>tone(150,0,.1,'triangle'),done:()=>{tone(660,0,.12);tone(880,.09,.16)},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.1,.22)),over:()=>[330,262,196].forEach((f,i)=>tone(f,i*.14,.2,'triangle'))};
+
 // ---- 描画 ----
 let els=[];
+const vis=i=>els[i].firstChild;
 function segEl(c){const e=document.createElement('div');e.className='seg';e.style.background=COLORS[c][1];return e}
-function label(i){const b=state[i];return '瓶'+(i+1)+'、'+(b.length?(isDone(b)?'完成、':'')+'上から '+[...b].reverse().map(c=>COLORS[c][0]).join('・'):'空')}
-function paint(i){const g=els[i].firstChild.firstChild;g.replaceChildren(...[...state[i]].map(segEl));cap(i)}
-function cap(i){const e=els[i],d=isDone(state[i]);let c=e.querySelector('.cork');if(d&&!c){c=document.createElement('div');c.className='cork';e.firstChild.append(c)}else if(!d&&c)c.remove();e.setAttribute('aria-label',label(i))}
-function build(){const n=state.length;els=state.map((_,i)=>{const e=document.createElement('button');e.className='slot';e.dataset.i=i;const v=document.createElement('div');v.className='bottle';e.append(v);const g=document.createElement('div');g.className='glass';v.append(g);e.onclick=()=>tap(i);return e});els.forEach((_,i)=>paint(i));fit()}
-function fit(){const B=$('board'),W=B.clientWidth,H=B.clientHeight,n=els.length;if(!n)return;let best=null;
- for(let rows=1;rows<=4;rows++){const c=Math.ceil(n/rows),w=Math.min(92,(W-8)/(c+(c+.2)*.32),(H/rows-8)/(3.1+.55));if(!best||w>best.w+.5)best={w,rows}}
- const w=Math.max(18,best.w),R=best.rows;B.style.setProperty('--w',w+'px');B.style.setProperty('--h',w*3.1+'px');B.style.setProperty('--gap',w*.32+'px');B.style.setProperty('--lift',w*.55+'px');
- const f=document.activeElement;B.replaceChildren();let k=0;for(let r=0;r<R;r++){const row=document.createElement('div');row.className='row';const m=Math.floor(n/R)+(r<n%R?1:0);for(let x=0;x<m;x++)row.append(els[k++]);if(m)B.append(row)}if(f&&els.includes(f))f.focus()}
-function hud(){const S=$('stages');if(!S.children.length)LEVELS.forEach((_,i)=>{const b=document.createElement('button');b.textContent=i+1;b.onclick=()=>start(i);S.append(b)});
- [...S.children].forEach((b,i)=>{b.disabled=i>save.cleared;b.setAttribute('aria-current',i===level);b.className=i<save.cleared?'clear':'';b.setAttribute('aria-label','ステージ'+(i+1)+(i<save.cleared?' クリア済み':i>save.cleared?' 未開放':''))});
- $('count').textContent='ステージ '+(level+1)+'/'+LEVELS.length+'　'+history.length+'手'+(save.best[level]?'　自己ベスト '+save.best[level]+'手':'');
- const stuck=isStuck(state),m=$('msg'),t=stuck?(history.length?'注げる瓶がありません。1手戻すか、やり直してください。':''):sel>=0?'注ぐ先の瓶を選んでください。':level===0&&history.length<3?'瓶を選び、同じ色の上か空の瓶に注ぎます。':'1本に1色ずつそろえるとクリアです。';if(m.textContent!==t)m.textContent=t;m.className=stuck?'stuck':'';
- $('undo').disabled=!history.length||won;els.forEach((e,i)=>{e.firstChild.classList.toggle('sel',i===sel);e.setAttribute('aria-pressed',i===sel)});
- $('mute').textContent=save.muted?'音を出す':'音を消す';$('mute').setAttribute('aria-pressed',save.muted)}
-// ---- 操作 ----
+function paint(i){const b=state[i],v=vis(i);v.firstChild.replaceChildren(...[...b].map(segEl));let c=v.querySelector('.cork');if(isDone(b)&&!c){c=document.createElement('div');c.className='cork';v.append(c)}else if(!isDone(b)&&c)c.remove();
+ els[i].setAttribute('aria-label','瓶'+(i+1)+'、'+(b?(isDone(b)?'完成、':'')+'上から '+[...b].reverse().map(x=>COLORS[x][0]).join('・'):'空'))}
+function build(){els=state.map((_,i)=>{const e=document.createElement('button'),v=document.createElement('div'),g=document.createElement('div');e.className='slot';e.dataset.i=i;v.className='bottle';g.className='glass';v.append(g);e.append(v);e.onclick=()=>tap(i);return e});els.forEach((_,i)=>paint(i));fit()}
+function fit(){const B=$('board'),W=B.clientWidth,H=B.clientHeight,n=els.length;if(!n){B.replaceChildren();return}let best=null;
+ for(let rows=1;rows<=4;rows++){const c=Math.ceil(n/rows),w=Math.min(92,(W-8)/(c+(c+.2)*.32),(H/rows-8)/3.65);if(!best||w>best.w+.5)best={w,rows}}
+ const w=Math.max(18,best.w),R=best.rows,f=document.activeElement;for(const [k,v] of [['w',1],['h',3.1],['gap',.32],['lift',.55]])B.style.setProperty('--'+k,w*v+'px');
+ B.replaceChildren();let k=0;for(let r=0;r<R;r++){const row=document.createElement('div');row.className='row';const m=Math.floor(n/R)+(r<n%R?1:0);for(let x=0;x<m;x++)row.append(els[k++]);if(m)B.append(row)}if(els.includes(f))f.focus()}
+function hud(){$('stage').textContent='ステージ '+stage;const best=save.best[stage];
+ $('count').textContent=phase==='load'?'':history.length+'手'+(best?'　自己ベスト '+best+'手':'');
+ const t=phase==='load'?'ステージを用意しています。':phase!=='play'?'':sel>=0?'注ぐ先の瓶を選んでください。':stage<=2&&!history.length?'瓶を選び、同じ色の上か空の瓶に注ぎます。':'1本に1色ずつそろえるとクリアです。';
+ if($('msg').textContent!==t)$('msg').textContent=t;
+ $('undo').disabled=phase!=='play'||!history.length;$('restart').disabled=phase==='load';
+ els.forEach((e,i)=>{vis(i).classList.toggle('sel',i===sel);e.setAttribute('aria-pressed',i===sel)});
+ $('mute').textContent=save.muted?'音を出す':'音を消す'}
+
+// ---- 進行 ----
 function settle(){if(anim){const a=anim;anim=null;a.timers.forEach(clearTimeout);a.finish()}}
-function start(i){if(i<0||i>=LEVELS.length||i>save.cleared)return false;settle();if(history.length&&!won)sdk()?.lifecycle?.gameplayStop?.();level=i;state=LEVELS[i].b.slice();history=[];sel=-1;won=false;$('win').hidden=true;setInert(false);build();hud();sdk()?.lifecycle?.gameplayStart?.();return true}
-function setInert(v){for(const e of document.querySelectorAll('header,nav,main,footer'))e.inert=v}
-function undo(){if(won||!history.length)return false;settle();state=history.pop();sel=-1;els.forEach((_,i)=>paint(i));hud();return true}
-function reject(i){sfx.no();const e=els[i].firstChild;e.classList.remove('no');void e.offsetWidth;e.classList.add('no');setTimeout(()=>e.classList.remove('no'),240)}
-function tap(i){if(won||paused||!state[i]&&state[i]!=='')return false;settle();
- if(sel<0){if(!state[i].length||isDone(state[i])){reject(i);return false}sel=i;sfx.pick();hud();return true}
- if(sel===i){sel=-1;hud();return true}
- if(!canPour(state,sel,i)){if(state[i].length&&!isDone(state[i])){sel=i;sfx.pick()}else reject(i);hud();return false}
- const from=sel,n=pourAmount(state,from,i);history.push(state);state=pour(state,from,i);sel=-1;won=isWin(state);animate(from,i,n);hud();if(won)record();return true}
-function animate(a,b,n){const A=els[a].firstChild,B=els[b].firstChild,still=matchMedia('(prefers-reduced-motion:reduce)').matches;
- const finish=()=>{A.classList.remove('pour');A.style.transform='';paint(a);paint(b);if(isDone(state[b]))sfx.done();if(won)showWin()};
- sfx.pour(n);if(still){finish();return}
- const ra=A.getBoundingClientRect(),rb=B.getBoundingClientRect(),dir=ra.left<=rb.left?1:-1;
- const base=els[a].getBoundingClientRect(),to=els[b].getBoundingClientRect();
- const w=ra.width;A.classList.add('pour');A.style.transform=`translate(${to.x-base.x-dir*w*1.75}px,${to.y-base.y-w*.95}px) rotate(${dir*58}deg)`;
- const ms=config.pourMs,timers=[];anim={timers,finish};
- timers.push(setTimeout(()=>{const ga=A.firstChild,gb=B.firstChild,c=top1(state[b]);[...ga.children].slice(-n).forEach(e=>{e.style.height='0'});const add=[];for(let k=0;k<n;k++){const e=segEl(c);e.style.height='0';gb.append(e);add.push(e)}void gb.offsetHeight;add.forEach(e=>e.style.height='')},ms));
- timers.push(setTimeout(()=>{A.style.transform=''},ms*2+20));
- timers.push(setTimeout(()=>{anim=null;finish()},ms*3+20))}
-function record(){save.cleared=Math.max(save.cleared,level+1);save.best[level]=Math.min(history.length,save.best[level]||Infinity);store();sdk()?.lifecycle?.gameplayStop?.()}
-function showWin(){const last=level===LEVELS.length-1;hud();$('wt').textContent=last?'全5ステージ クリア':'そろいました';$('wp').textContent='ステージ'+(level+1)+'を'+history.length+'手でクリア。'+(last?'最後の9色まで、よくそろえました。':'次は'+new Set(LEVELS[level+1].b.join('')).size+'色です。');$('next').textContent=last?'ステージ1から遊ぶ':'次のステージへ';$('win').hidden=false;setInert(true);$('next').focus({preventScroll:true});sfx.win()}
-$('next').onclick=()=>start((level+1)%LEVELS.length);$('again').onclick=()=>start(level);$('restart').onclick=()=>start(level);$('undo').onclick=undo;
+function closeAll(){for(const d of [$('result'),$('select')])if(d.open)d.close()}
+async function start(n){if(!Number.isSafeInteger(n)||n<1||n>save.cleared+1)return false;const mine=++ticket;settle();closeAll();stage=n;
+ if(!cache.has(n)){phase='load';state=[];history=[];sel=-1;els=[];fit();hud()}
+ const made=await make(n,true);if(mine!==ticket)return false;layout=made;reset();make(n+1,false);return true}
+function reset(){settle();closeAll();state=layout.b.slice();history=[];sel=-1;phase='play';build();hud()}
+function restart(){if(phase!=='load')reset()}
+function undo(){if(phase!=='play'||!history.length)return;settle();state=history.pop();sel=-1;els.forEach((_,i)=>paint(i));hud()}
+function reject(i){sfx.no();const e=vis(i);e.classList.remove('no');void e.offsetWidth;e.classList.add('no');setTimeout(()=>e.classList.remove('no'),240)}
+function tap(i){if(phase!=='play')return;settle();const b=state[i];
+ if(sel===i)sel=-1;
+ else if(sel>=0&&canPour(state,sel,i)){const from=sel,n=pourAmount(state,from,i);history.push(state);state=pour(state,from,i);sel=-1;
+  if(isWin(state)){phase='won';save.cleared=Math.max(save.cleared,stage);save.best[stage]=Math.min(history.length,save.best[stage]||Infinity);store()}else if(isStuck(state))phase='over';
+  animate(from,i,n)}
+ else if(b&&!isDone(b)){sel=i;sfx.pick()}
+ else reject(i);
+ hud()}
+function animate(a,b,n){const A=vis(a),B=vis(b),finish=()=>{A.classList.remove('pour');A.style.transform='';paint(a);paint(b);if(isDone(state[b]))sfx.done();if(phase==='won'||phase==='over')showResult()};
+ sfx.pour(n);if(matchMedia('(prefers-reduced-motion:reduce)').matches){finish();return}
+ const p=els[a].getBoundingClientRect(),q=els[b].getBoundingClientRect(),dir=p.left<=q.left?1:-1,w=p.width,color=top1(state[b]);
+ A.classList.add('pour');A.style.transform=`translate(${q.x-p.x-dir*w*1.75}px,${q.y-p.y-w*.95}px) rotate(${dir*58}deg)`;
+ anim={finish,timers:[setTimeout(()=>{[...A.firstChild.children].slice(-n).forEach(e=>{e.style.height='0'});const add=Array.from({length:n},()=>{const e=segEl(color);e.style.height='0';B.firstChild.append(e);return e});void B.offsetHeight;add.forEach(e=>{e.style.height=''})},POUR_MS),
+  setTimeout(()=>{A.style.transform=''},POUR_MS*2+20),setTimeout(()=>{anim=null;finish()},POUR_MS*3+20)]}}
+function showResult(){const won=phase==='won';$('rt').textContent=won?'そろいました':'ゲームオーバー';
+ $('rp').textContent=won?'ステージ'+stage+'を'+history.length+'手でクリア。最短は'+layout.par+'手です。':'注げる瓶がなくなりました。';
+ $('go').textContent=won?'次のステージへ':'やり直し';$('again').hidden=!won;$('result').showModal();(won?sfx.win:sfx.over)()}
+
+// ---- ステージ選択 ----
+function openSelect(){const c=save.cleared;$('sp').textContent=c?'クリア済みのステージは、何度でも遊べます。':'クリアしたステージが、ここに並びます。';$('cont').textContent=(c?'続きから':'はじめから')+'(ステージ '+(c+1)+')';$('past').hidden=!c;$('num').value='';$('num').placeholder='1〜'+c;page=Math.max(0,Math.floor((Math.min(stage,c)-1)/PAGE));drawPage();$('select').showModal()}
+function drawPage(){const c=save.cleared,a=page*PAGE+1,z=Math.min(c,a+PAGE-1);$('range').textContent=a+'〜'+z;$('prev').disabled=page===0;$('nextp').disabled=z>=c;
+ $('grid').replaceChildren(...Array.from({length:Math.max(0,z-a+1)},(_,i)=>{const b=document.createElement('button');b.textContent=a+i;b.setAttribute('aria-label','ステージ'+(a+i));b.onclick=()=>start(a+i);return b}))}
+$('open').onclick=$('other').onclick=openSelect;$('close').onclick=()=>$('select').close();$('cont').onclick=()=>start(save.cleared+1);
+$('prev').onclick=()=>{page--;drawPage()};$('nextp').onclick=()=>{page++;drawPage()};
+$('jump').onsubmit=e=>{e.preventDefault();const f=$('num'),n=Number(f.value.normalize('NFKC').trim());if(Number.isSafeInteger(n)&&n>=1&&n<=save.cleared)start(n);else{f.setCustomValidity('1〜'+save.cleared+'の番号を入れてください。');f.reportValidity()}};
+$('num').oninput=()=>$('num').setCustomValidity('');
+$('result').addEventListener('cancel',e=>e.preventDefault());
+// Escの連打で閉じられても、次に進む操作を失わないよう開き直す
+$('result').addEventListener('close',()=>{if(phase==='won'||phase==='over')$('result').showModal()});
+$('go').onclick=()=>phase==='won'?start(stage+1):restart();$('again').onclick=$('restart').onclick=restart;$('undo').onclick=undo;
 $('mute').onclick=()=>{save.muted=!save.muted;store();hud()};
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||won)return;const k=e.key.toLowerCase();if(k==='z'||k==='u')undo();else if(k==='r')start(level)});
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.repeat||document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();if(k==='z'||k==='u')undo();else if(k==='r')restart()});
 new ResizeObserver(()=>{settle();fit()}).observe($('board'));
-// ---- 検査用フック ----
-window.__omGame={getState:()=>({phase:won?'won':isStuck(state)?'stuck':'playing',level:level+1,bottles:state.slice(),moves:history.length,cleared:save.cleared}),getStats:()=>({cleared:save.cleared,best:save.best.slice()}),
- sendAction:a=>a?.type==='tap'?tap(a.bottle):a?.type==='restart'?start(level):a?.type==='undo'?undo():a?.type==='level'?start(a.level-1):false,
- runSelfTests(){const R={},ok=(n,pass,detail='')=>{R[n]={pass:!!pass,detail:String(detail)}};
-  ok('five_stages',LEVELS.length===5,LEVELS.length);
-  LEVELS.forEach((L,i)=>{let s=L.b.slice(),legal=true;const n={};for(const c of L.b.join(''))n[c]=(n[c]||0)+1;for(const [a,b] of parse(L.s)){if(!canPour(s,a,b)){legal=false;break}s=pour(s,a,b)}ok('stage'+(i+1)+'_solvable',legal&&isWin(s)&&!isWin(L.b)&&Object.values(n).every(v=>v===CAP),s.join('|'))});
-  ok('rejects_wrong_color',!canPour(['a','b'],0,1));ok('rejects_full',!canPour(['a','bbba'],0,1));
-  ok('pours_only_what_fits',pour(['baa','caa'],0,1).join()==='ba,caaa');ok('pours_whole_run',pour(['baa',''],0,1).join()==='b,aa');
-  ok('detects_stuck',isStuck(['abab','baba'])&&!isStuck(['abab','']));ok('no_false_win',!isWin(['aaa','a']));return R}};
-// ---- 起動 ----
-start(0);
-(async()=>{const s=sdk();try{await s?.init?.()}catch(e){}s?.platform?.onAudioChange?.(v=>{hostAudio=!!v});s?.platform?.onPauseChange?.(p=>{paused=!!p;if(p)ac?.suspend?.();else ac?.resume?.()});s?.lifecycle?.firstFrameReady?.();s?.lifecycle?.ready?.();await load()})();
+start(save.cleared+1);
 </script>
 </body>
 </html>
